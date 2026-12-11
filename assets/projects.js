@@ -10,16 +10,40 @@
   images: files inside assets/img/<slug>/ ; the first one is the hero.
   wrap files in [ ] to show them side by side at the same height; .mp4 files
   play as looping videos. images are never cropped, except
+  zoom: ["file.jpg"] — fills its side-by-side row by zooming in slightly, for a photo
+  whose background can't be continued.
   shave: { "file.jpg": 0.02 } — cuts that share off every side of a picture
   (for stray white edges), keeping its shape.
   projects are listed newest first.
 */
 window.PROJECTS = [
   {
+    slug: "feel-it-out",
+    folder: "Feel It Out",
+    title: "feel it out",
+    type: "ui/ux, branding, campaign, art direction, motion",
+    year: "2026",
+    website: "https://wwinnieliu.github.io/Feel-It-Out/",
+    overview:
+      "Feel It Out is an app and campaign designed for people who struggle with their mental health. Its main focus is to encourage them to slow down, notice how they are feeling and accept those emotions instead of pushing them aside. By logging their moods over time, users can begin to see patterns in what they feel and better understand when they may need additional support.",
+    problem: {
+      text: "People who struggle with mental health often have difficulty managing and expressing their emotions. Many keep their thoughts and feelings to themselves out of concern that others will not validate them. When these emotions go unspoken, they become harder to understand, and it can be unclear when it is time to ask for help.",
+    },
+    solution: {
+      text: "Feel It Out allows users to log their daily moods and write about what they are experiencing. It offers a private space to be vulnerable and to put into words what may be difficult to say out loud. As trends begin to appear, users can recognize when their feelings need more attention and consider reaching out to a professional.",
+    },
+    cover: "cover.jpg",
+    keep_order: true,
+    zoom: ["fio-sticker-mockup-8.jpg"],
+    card: "card.jpg",
+    images: ["fio-motion.mp4", "fio-characters.mp4", "fio-mockup-video-1.mp4", ["fio-userscreen-mockup-4.jpg", "fio-user-mockup-5.jpg"], ["fio-user-test-3.mp4", "fio-sticker-mockup-8.jpg", "fio-sticker.jpg"], "fio-mockup.jpg"],
+    sections: [{title: "brand system", images: ["fio-type-06.jpg", ["fio-color-duos.jpg", "fio-moods.jpg"], ["fio-lines.jpg", "fio-vectors.jpg"], ["fio-mood-colors.jpg", "fio-web-colors.jpg"]]}],
+  },
+  {
     slug: "track-of-time",
     folder: "track of time",
     title: "track of time",
-    type: "campaign, motion, and web design",
+    type: "campaign, motion, and web",
     year: "2026",
     credits: "Jaime Lai, Kevin Chang, Claude Code",
     website: "https://wwinnieliu.github.io/C2.5-Track-of-Time/#landing",
@@ -57,7 +81,7 @@ window.PROJECTS = [
     slug: "what-we-see-when-we-read",
     folder: "What We See When We Read",
     title: "what we see when we read",
-    type: "editorial design",
+    type: "editorial",
     year: "2026",
     role: "book designer",
     client: "self directed",
@@ -71,7 +95,7 @@ window.PROJECTS = [
     slug: "type-specimen",
     folder: "Type Speciman",
     title: "type specimen",
-    type: "editorial design",
+    type: "editorial",
     year: "2026",
     role: "editorial designer",
     client: "self directed",
@@ -112,7 +136,7 @@ window.PROJECTS = [
     slug: "clix",
     folder: "Clix",
     title: "clix",
-    type: "packaging design, brand identity",
+    type: "packaging, brand identity",
     year: "2025",
     role: "brand, packaging designer",
     client: "self directed",
@@ -122,18 +146,5 @@ window.PROJECTS = [
     card: "card.jpg",
     images: ["cover.jpg", ["clix-bowl-mockuo.jpg", "clix-fork-mockup.jpg"], ["entre-mockup.jpg", "entre-mockup-copy-2.jpg"], "entre-logo-design.jpg"],
   },
-  {
-    slug: "rainshower",
-    folder: "Rainshower",
-    title: "rainshower",
-    type: "packaging design, brand identity",
-    year: "2024",
-    role: "packaging designer, brand designer",
-    client: "self directed",
-    overview:
-      "Rainshower is an organic soap brand that raises awareness about endangered animals in South America’s rainforests, with the chameleon as its central figure. I designed custom typography based on the chameleon’s scales, paired with muted greens, earthy tones, and clean packaging.",
-    cover: "cover.jpg",
-    images: ["cover.jpg", "pinklogosoap.jpg", "greenlogosoap.jpg", "print-layouts.jpg", "screenshot-2026-10-14-at-9-07-05-pm.jpg"],
-  },
 ];
-window.MEDIA_VERSION = "1797012789";
+window.MEDIA_VERSION = "1797021351";

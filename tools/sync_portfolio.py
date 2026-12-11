@@ -45,6 +45,11 @@ CARD_AR = 4 / 3   # home-page cards; keep in step with .card__media in style.css
 # auto-trim (tools/trim.py) is off: Winnie wants images exactly as in include/.
 # set TRIM = True to cut stray edge lines and big empty margins again.
 TRIM = False
+# video quality: lower CRF = sharper (18 is close to the original), widest side kept up to 2560px
+VIDEO_CRF, VIDEO_MAX = 18, 2560
+VIDEO_ENC = ["-c:v", "libx264", "-crf", str(VIDEO_CRF), "-preset", "slow", "-profile:v", "high",
+             "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an"]
+SRC = {}   # (slug, output name) -> the include/ file it was made from
 
 
 def slugify(name):
@@ -65,7 +70,7 @@ def out_name(src):
 
 def stamp(src, shave=0):
     st = os.stat(src)
-    return f"{os.path.basename(src)}|{st.st_size}|{int(st.st_mtime)}|trim={TRIM}|shave={shave}"
+    return f"{os.path.basename(src)}|{st.st_size}|{int(st.st_mtime)}|trim={TRIM}|shave={shave}|crf={VIDEO_CRF}"
 
 
 def trim_photo(path, shave=0):
@@ -163,9 +168,7 @@ def convert(src, dst, shave=0):
         trim_photo(dst, shave)
     elif ext in GIF:
         subprocess.run([FFMPEG, "-loglevel", "error", "-y", "-i", src, "-vf",
-                        "scale='min(1920,iw)':-2:flags=lanczos,format=yuv420p",
-                        "-c:v", "libx264", "-crf", "28", "-preset", "slow", "-tune", "stillimage",
-                        "-movflags", "+faststart", "-an", dst], check=True)
+                        f"scale='min({VIDEO_MAX},iw)':-2:flags=lanczos,format=yuv420p"] + VIDEO_ENC + [dst], check=True)
     elif ext in VIDEO:
         frames, w, h = video_frames(src) if TRIM else ([], 0, 0)
         box = find_box(frames) if frames else None
@@ -174,10 +177,8 @@ def convert(src, dst, shave=0):
             k = w / frames[0].shape[1]
             l, t, r, b = (int(v * k) // 2 * 2 for v in box)
             vf.append(f"crop={r - l}:{b - t}:{l}:{t}")
-        vf.append("scale='min(1920,iw)':-2")
-        subprocess.run([FFMPEG, "-loglevel", "error", "-y", "-i", src, "-vf", ",".join(vf),
-                        "-c:v", "libx264", "-crf", "24", "-preset", "medium", "-pix_fmt", "yuv420p",
-                        "-movflags", "+faststart", "-an", dst], check=True)
+        vf.append(f"scale='min({VIDEO_MAX},iw)':-2:flags=lanczos")
+        subprocess.run([FFMPEG, "-loglevel", "error", "-y", "-i", src, "-vf", ",".join(vf)] + VIDEO_ENC + [dst], check=True)
     else:
         shutil.copy2(src, dst)
 
@@ -191,8 +192,15 @@ def sync_media(slug, folder, shaves=None, card_from=None, tips=None):
     if not os.path.isdir(inc):
         print(f"  ! {inc} not found, skipped")
         return None
-    srcs = sorted(f for f in os.listdir(inc)
-                  if not f.startswith(".") and f.lower().endswith(PHOTO + VIDEO + GIF))
+    media = lambda d: sorted(f for f in os.listdir(d) if not f.startswith(".") and f.lower().endswith(PHOTO + VIDEO + GIF))
+    srcs = media(inc)
+    # a subfolder of include/ (e.g. "brand system") is its own section, under its own heading
+    groups = {}
+    for sub in sorted(os.listdir(inc)):
+        if not sub.startswith(".") and os.path.isdir(os.path.join(inc, sub)):
+            files = [os.path.join(sub, f) for f in media(os.path.join(inc, sub))]
+            groups[sub] = [out_name(f) for f in files]
+            srcs += files
     dst_dir = os.path.join(IMG_DIR, slug)
     os.makedirs(dst_dir, exist_ok=True)
     # .sources.json remembers which include/ file each output came from,
@@ -215,6 +223,7 @@ def sync_media(slug, folder, shaves=None, card_from=None, tips=None):
             convert(src, dst, shave)
             done[name] = stamp(src, shave)
         made.append(name)
+        SRC[(slug, name)] = src
     json.dump({k: v for k, v in done.items() if k in made}, open(record, "w"), indent=1)
     # a still frame for each video, shown until it plays (iPhone Low Power Mode never autoplays)
     posters = []
@@ -239,7 +248,7 @@ def sync_media(slug, folder, shaves=None, card_from=None, tips=None):
     tip_list = None
     if tips and cover and tips["source"] == done.get(cover, "").split("|")[0]:
         tip_list = tips["tips"]
-    return made, cover, make_card(dst_dir, cover or (card_from if card_from in made else None), tip_list)
+    return made, cover, groups, make_card(dst_dir, cover or (card_from if card_from in made else None), tip_list)
 
 
 def flat_runs(a):
@@ -275,13 +284,16 @@ def widen(a, extra):
     return extend(a, left=left, right=extra - left)
 
 
-def fit_rows(slug, layout):
+def fit_rows(slug, layout, zoom=()):
     """Things side by side must share one shape. A flat graphic grows taller through its
     empty stretches, which leaves the photo beside it untouched. Otherwise a narrower photo
     gets its own background continued sideways until it matches the widest in its row."""
     dst_dir = os.path.join(IMG_DIR, slug)
     for row in layout:
-        if not isinstance(row, list) or not all(f.endswith(".jpg") for f in row):
+        if not isinstance(row, list):
+            continue
+        if any(f.endswith(".mp4") for f in row):
+            fit_video_row(dst_dir, row, zoom)
             continue
         ims = {f: np.asarray(Image.open(os.path.join(dst_dir, f)).convert("RGB")) for f in row}
         ratio = {f: a.shape[1] / a.shape[0] for f, a in ims.items()}
@@ -301,8 +313,72 @@ def fit_rows(slug, layout):
             print(f"  {f}: {how} to fit its row")
 
 
-def merge_layout(layout, made, cover):
+def video_size(path):
+    info = subprocess.run([FFMPEG, "-hide_banner", "-i", path], capture_output=True, text=True).stderr
+    w, h = map(int, re.search(r"Video:.*?(\d{2,5})x(\d{2,5})", info).groups())
+    return w, h
+
+
+def video_edge(path):
+    """average colour along the outer edge of a video, over a few frames"""
+    raw = subprocess.run([FFMPEG, "-loglevel", "error", "-i", path, "-vf", "fps=1,scale=64:64", "-frames:v", "6",
+                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    a = np.frombuffer(raw, np.uint8).reshape(-1, 64, 64, 3).astype(float)
+    edge = np.concatenate([a[:, :2].reshape(-1, 3), a[:, -2:].reshape(-1, 3), a[:, :, :2].reshape(-1, 3), a[:, :, -2:].reshape(-1, 3)])
+    return "%02x%02x%02x" % tuple(int(v) for v in np.median(edge, 0))
+
+
+def fit_video_row(dst_dir, row, zoom=()):
+    """A row with videos: every cell gets one shape. With photos in the row it is the widest
+    photo's shape; with only videos, the average. Videos are padded with their own edge colour
+    and photos get their background continued, so nothing is cropped and nothing floats."""
+    shapes = {}
+    for f in row:
+        p = os.path.join(dst_dir, f)
+        w, h = video_size(p) if f.endswith(".mp4") else Image.open(p).size
+        shapes[f] = w / h
+    photos = [f for f in row if not f.endswith(".mp4")]
+    target = max(shapes[f] for f in photos) if photos else float(np.exp(np.mean(np.log(list(shapes.values())))))
+    for f in row:
+        if abs(shapes[f] - target) < 0.01:
+            continue
+        p = os.path.join(dst_dir, f)
+        if f.endswith(".mp4"):
+            # pad straight from the original file, so the video is only compressed once
+            src = SRC.get((os.path.basename(dst_dir), f), p)
+            w, h = video_size(src)
+            W, H = (round(h * target / 2) * 2, h // 2 * 2) if w / h < target else (w // 2 * 2, round(w / target / 2) * 2)
+            tmp = p + ".tmp.mp4"
+            subprocess.run([FFMPEG, "-loglevel", "error", "-y", "-i", src, "-vf",
+                            f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x{video_edge(p)},scale='min({VIDEO_MAX},iw)':-2:flags=lanczos"]
+                           + VIDEO_ENC + [tmp], check=True)
+            os.replace(tmp, p)
+            print(f"  {f}: padded to fit its row")
+        else:
+            a = np.asarray(Image.open(p).convert("RGB"))
+            h, w, _ = a.shape
+            if f in zoom:
+                # zoom: trim the long sides evenly (from the middle) instead of adding background
+                if shapes[f] < target:
+                    nh = round(w / target); t = (h - nh) // 2; a = a[t:t + nh]
+                else:
+                    nw = round(h * target); l = (w - nw) // 2; a = a[:, l:l + nw]
+                Image.fromarray(a).save(p, "JPEG", quality=88, optimize=True)
+                print(f"  {f}: zoomed in to fit its row")
+                continue
+            if shapes[f] < target:
+                a = widen(a, round(h * target) - w)
+            else:
+                extra = round(w / target) - h
+                a = extend(a, top=extra // 2, bottom=extra - extra // 2)
+            Image.fromarray(a).save(p, "JPEG", quality=88, optimize=True)
+            print(f"  {f}: background extended to fit its row")
+
+
+def merge_layout(layout, made, cover, hide=None):
     have, seen, out = set(made), set(), []
+    if hide:
+        made = [f for f in made if f != hide or any(hide in (i if isinstance(i, list) else [i]) for i in layout)]
     for item in layout:
         row = item if isinstance(item, list) else [item]
         row = [f for f in row if f in have and f != cover and f not in seen]
@@ -334,14 +410,30 @@ def main():
                          named.group(1) if named else None, json.loads(t.group(1)) if t else None)
         if not res:
             return b
-        made, cover, card = res
-        layout = json.loads(re.search(r"images: (\[.*?\]),\n", b, re.S).group(1))
+        made, cover, groups, card = res
+        layout = json.loads(re.search(r"^    images: (\[.*\]),$", b, re.M).group(1))
         # keep_order: the cover is still the card, but the page keeps its own opening
         keep = "keep_order: true" in b
-        merged = merge_layout(layout, made, None if keep else cover)
-        fit_rows(slug, merged)
+        in_groups = {f for fs in groups.values() for f in fs}
+        merged = merge_layout(layout, [f for f in made if f not in in_groups], None if keep else cover, cover if keep else None)
+        # zoom: ["file.jpg"] fills its row by zooming in, for photos whose edges can't be continued
+        z = re.search(r"^    zoom: (\[.*\]),$", b, re.M)
+        zoom = json.loads(z.group(1)) if z else []
+        fit_rows(slug, merged, zoom)
+        # sections: [{ title, images }], one per subfolder, each keeping its own arrangement
+        old = re.search(r"^    sections: (\[.*\]),$", b, re.M)
+        old = {s["title"]: s["images"] for s in json.loads(re.sub(r"(title|images):", r'"\1":', old.group(1)))} if old else {}
+        sections = []
+        for title, files in groups.items():
+            imgs = merge_layout(old.get(title, []), files, None)
+            fit_rows(slug, imgs, zoom)
+            sections.append({"title": title, "images": imgs})
+        b = re.sub(r"^    sections: \[.*\],\n", "", b, flags=re.M)
+        if sections:
+            text = json.dumps(sections, ensure_ascii=False).replace('","', '", "').replace('"title"', 'title').replace('"images"', 'images')
+            b = re.sub(r"^(    images: \[.*\],\n)", lambda m: m.group(1) + f"    sections: {text},\n", b, count=1, flags=re.M)
         images = json.dumps(merged, ensure_ascii=False).replace('","', '", "')
-        b = re.sub(r"images: \[.*?\],\n", lambda _: f"images: {images},\n", b, flags=re.S)
+        b = re.sub(r"^    images: \[.*\],$", lambda _: f"    images: {images},", b, count=1, flags=re.M)
         b = re.sub(r'    card: "[^"]*",\n', "", b)
         if card:
             b = b.replace("    images:", f'    card: "{card}",\n    images:', 1)

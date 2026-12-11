@@ -136,7 +136,7 @@
     // card.jpg is the cover with its background extended to the card's 4:3 shape
     const cover = p.card || p.cover || "cover.jpg";
     const media = isVideo(cover)
-      ? `<video src="${imgUrl(p, cover)}" poster="${poster(p, cover)}" autoplay muted loop playsinline preload="metadata"></video>`
+      ? `<video src="${imgUrl(p, cover)}" poster="${poster(p, cover)}" data-play muted loop playsinline preload="metadata"></video>`
       : `<img src="${imgUrl(p, cover)}" alt="${esc(p.title)}" loading="lazy" decoding="async">`;
     return `
     <a class="card reveal" href="${projectUrl(p)}">
@@ -170,10 +170,10 @@
     const mount = document.querySelector("[data-project]");
     if (p && mount) {
       document.title = `${p.title} — winnie liu`;
-      // "campaign, motion, and web design" → one box each, then the year
-      const tags = (p.type || "").split(/,\s*(?:and\s+)?|\s+and\s+/).concat(p.year || []).filter(Boolean);
+      // "campaign, motion, and web" → one box each
+      const tags = (p.type || "").split(/,\s*(?:and\s+)?|\s+and\s+/).filter(Boolean);
       const media = (f, lazy) => isVideo(f)
-        ? `<video src="${imgUrl(p, f)}" poster="${poster(p, f)}" autoplay muted loop playsinline preload="${lazy ? "metadata" : "auto"}"></video>`
+        ? `<video src="${imgUrl(p, f)}" poster="${poster(p, f)}" data-play muted loop playsinline preload="${lazy ? "metadata" : "auto"}"></video>`
         : `<img src="${imgUrl(p, f)}" alt="${esc(p.title)}"${lazy ? ' loading="lazy" decoding="async"' : ""}>`;
       // a string is one full-width image; [a, b, …] sit side by side at the same height
       const row = (item) => Array.isArray(item)
@@ -187,10 +187,11 @@
         <figure class="shot">${media(p.images[0], false)}</figure>
         ${p.overview ? `<section class="overview"><p class="label">project overview</p><p class="overview__text">${esc(p.overview)}</p>${p.website ? `<a class="project__link" href="${esc(p.website)}" target="_blank" rel="noopener">website <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4 20 20 4M7 4h13v13"/></svg></a>` : ""}</section>` : ""}
         <section class="facts"><ul class="tags">${tags.map((t) => `<li class="tag">${esc(t)}</li>`).join("")}</ul>${p.credits ? `<p class="credits">credits: ${esc(p.credits)}</p>` : ""}</section>
-        ${[["problem", p.problem], ["solution", p.solution]].filter((x) => x[1]).map(([k, v]) => `<section class="story"><p class="story__tag">${k}:</p><div><h2 class="story__title">${esc(v.title)}</h2><p class="story__text">${esc(v.text)}</p></div></section>`).join("")}
+        ${[["problem", p.problem], ["solution", p.solution]].filter((x) => x[1]).map(([k, v]) => `<section class="story"><p class="story__tag">${k}:</p><div>${v.title ? `<h2 class="story__title">${esc(v.title)}</h2>` : ""}<p class="story__text">${esc(v.text)}</p></div></section>`).join("")}
         <section class="gallery">
           ${p.images.slice(1).map(row).join("")}
         </section>
+        ${(p.sections || []).map((s) => `<section class="gallery gallery--more"><h2 class="label gallery__head">${esc(s.title)}</h2>${s.images.map(row).join("")}</section>`).join("")}
         <nav class="pager" aria-label="more projects">
           <a href="${projectUrl(prev)}"><span class="pager__dir">back</span><span class="pager__name">${esc(prev.title)}</span></a>
           <a href="${projectUrl(next)}"><span class="pager__dir">next</span><span class="pager__name">${esc(next.title)}</span></a>
@@ -226,7 +227,7 @@
           const fit = (w, h) => {
             if (!w || !h) return;
             ars[k] = w / h;
-            const fill = edgeColour(el, w, h);
+            const fill = el.tagName === "VIDEO" ? "" : edgeColour(el, w, h);
             if (fill) fig.style.setProperty("--fill", fill);
             if (ars.filter(Boolean).length === figs.length) {
               const cell = figs.some((f) => f.firstElementChild.tagName === "VIDEO")
@@ -236,8 +237,8 @@
             }
           };
           if (el.tagName === "VIDEO") {
-            if (el.readyState >= 2) fit(el.videoWidth, el.videoHeight);
-            else el.addEventListener("loadeddata", () => fit(el.videoWidth, el.videoHeight), { once: true });
+            if (el.readyState >= 1) fit(el.videoWidth, el.videoHeight);
+            else el.addEventListener("loadedmetadata", () => fit(el.videoWidth, el.videoHeight), { once: true });
           } else if (el.complete && el.naturalWidth) fit(el.naturalWidth, el.naturalHeight);
           else el.addEventListener("load", () => fit(el.naturalWidth, el.naturalHeight), { once: true });
         });
@@ -246,18 +247,30 @@
     }
   }
 
-  // Safari only autoplays videos it knows are muted; set it on the element too and nudge play()
-  document.querySelectorAll("video[autoplay]").forEach((v) => {
-    v.muted = true;
-    v.playsInline = true;
-    const p = v.play();
-    if (p && p.catch) p.catch(() => {});
-  });
+  /* videos play only once they are on screen, from the very beginning, and pause when
+     scrolled away. muted + playsinline is what lets Safari play them without a tap. */
+  const videos = document.querySelectorAll("video[data-play]");
+  videos.forEach((v) => { v.muted = true; v.playsInline = true; });
+  if ("IntersectionObserver" in window) {
+    // start loading a little before a video arrives, so it's ready to play
+    const soon = new IntersectionObserver((entries) => entries.forEach((en) => {
+      if (en.isIntersecting) { en.target.preload = "auto"; soon.unobserve(en.target); }
+    }), { rootMargin: "600px 0px" });
+    const seen = new IntersectionObserver((entries) => entries.forEach((en) => {
+      const v = en.target;
+      if (en.isIntersecting) {
+        if (!v.dataset.started) { v.dataset.started = "1"; try { v.currentTime = 0; } catch (e) {} }
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {});
+      } else if (v.dataset.started) v.pause();
+    }), { threshold: 0.3 });
+    videos.forEach((v) => { soon.observe(v); seen.observe(v); });
+  } else videos.forEach((v) => v.play());
 
   // fade images in once loaded
   document.querySelectorAll(".card__media img, .card__media video").forEach((m) => {
     const done = () => m.classList.add("is-loaded");
-    if (m.tagName === "VIDEO") { if (m.readyState >= 2) done(); else m.addEventListener("loadeddata", done); }
+    if (m.tagName === "VIDEO") done();   // its poster shows until it plays
     else if (m.complete && m.naturalWidth) done(); else m.addEventListener("load", done);
   });
 

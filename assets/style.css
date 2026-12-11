@@ -269,6 +269,9 @@ html.has-intro { overflow-anchor: none; }
   .story { grid-template-columns: 1fr; row-gap: 12px; padding-bottom: 56px; }
 }
 .gallery { display: flex; flex-direction: column; gap: var(--gap); }
+.gallery--more { padding-top: 120px; }
+.gallery__head { margin: 0; }
+@media (max-width: 760px) { .gallery--more { padding-top: 80px; } }
 .pager { display: flex; justify-content: space-between; gap: 24px; padding: 120px 0 0; }
 .pager a { display: flex; flex-direction: column; gap: 6px; transition: opacity 0.25s ease; }
 .pager a:last-child { text-align: right; }
