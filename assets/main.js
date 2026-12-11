@@ -5,6 +5,12 @@
   const ROOT = document.body.dataset.root || "./";
   const PAGE = document.body.dataset.page || "";
   const projects = window.PROJECTS || [];
+  // tells the home page that the visitor is coming from inside the site (see index.html)
+  if (PAGE !== "home") {
+    const mark = () => { try { sessionStorage.setItem("inside", "1"); } catch (e) {} };
+    mark();
+    window.addEventListener("pageshow", mark);
+  }
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -181,7 +187,7 @@
         <figure class="shot">${media(p.images[0], false)}</figure>
         ${p.overview ? `<section class="overview"><p class="label">project overview</p><p class="overview__text">${esc(p.overview)}</p>${p.website ? `<a class="project__link" href="${esc(p.website)}" target="_blank" rel="noopener">website <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4 20 20 4M7 4h13v13"/></svg></a>` : ""}</section>` : ""}
         <section class="facts"><ul class="tags">${tags.map((t) => `<li class="tag">${esc(t)}</li>`).join("")}</ul>${p.credits ? `<p class="credits">credits: ${esc(p.credits)}</p>` : ""}</section>
-        ${[["problem", p.problem], ["solution", p.solution]].filter((x) => x[1]).map(([k, v]) => `<section class="story"><p class="story__tag">${k}</p><div><h2 class="story__title">${esc(v.title)}</h2><p class="story__text">${esc(v.text)}</p></div></section>`).join("")}
+        ${[["problem", p.problem], ["solution", p.solution]].filter((x) => x[1]).map(([k, v]) => `<section class="story"><p class="story__tag">${k}:</p><div><h2 class="story__title">${esc(v.title)}</h2><p class="story__text">${esc(v.text)}</p></div></section>`).join("")}
         <section class="gallery">
           ${p.images.slice(1).map(row).join("")}
         </section>

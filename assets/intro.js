@@ -18,6 +18,7 @@
   const FILL_AT = 0.76;             // share of the scroll at which the square fills the screen
   const OPEN_AT = 0.6;              // ...and at which the home page starts opening inside it
 
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = el.querySelector("canvas");
   const ctx = canvas.getContext("2d");
   let w = 0, h = 0, dpr = 1, travel = 1, p = -1, last = 0;
@@ -26,7 +27,7 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = el.clientWidth; h = el.clientHeight;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    travel = run.offsetHeight;
+    travel = Math.max(1, run.offsetHeight);
   };
   resize();
   window.addEventListener("resize", resize);
@@ -47,12 +48,14 @@
     const cover = Math.hypot(w / 2, h - mid) * 1.04;         // half-width that covers the screen at any angle
     const r0 = size / ROWS / 2;
     // a steady zoom (equal scroll = equal magnification), easing in from standstill
-    const z = Math.pow(clamp(p / FILL_AT), 1.2);
+    // with "reduce motion" on, the star holds still and simply fades into the home page
+    const z = still ? 0 : Math.pow(clamp(p / FILL_AT), 1.2);
+    if (still) el.style.opacity = 1 - clamp((p - 0.2) / 0.7);
     const half = r0 * Math.exp(Math.log(cover / r0) * z);   // half a square
-    const calm = 1 - clamp(p / 0.15);
+    const calm = still ? 0 : 1 - clamp(p / 0.15);
     const x = w / 2;
     const y = mid + Math.sin((now / 1000) * (Math.PI * 2 / FLOAT_S)) * FLOAT * calm * calm;
-    const turn = SPIN * p, cos = Math.cos(turn), sin = Math.sin(turn), step = half * 2;
+    const turn = still ? 0 : SPIN * p, cos = Math.cos(turn), sin = Math.sin(turn), step = half * 2;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = "source-over";
@@ -69,7 +72,7 @@
     }
     ctx.fill();
     // the home page shows through a hole that opens inside the square
-    const o = clamp((p - OPEN_AT) / (1 - OPEN_AT));
+    const o = still ? 0 : clamp((p - OPEN_AT) / (1 - OPEN_AT));
     if (o > 0) {
       ctx.globalCompositeOperation = "destination-out";
       ctx.beginPath();
@@ -108,7 +111,7 @@
       if (onward > y + 1) lenis.scrollTo(onward);       // keep the scroll's momentum
     }
     // coming back here from a project returns to this spot, not to the star
-    try { history.replaceState({ skipIntro: true }, ""); history.scrollRestoration = "auto"; } catch (e) {}
+    history.scrollRestoration = "auto";
   };
 
   const frame = (now) => {
