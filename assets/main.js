@@ -76,6 +76,7 @@
   let lenis = null;
   if (window.Lenis && !reduceMotion) {
     lenis = new window.Lenis({ duration: 1.15, smoothWheel: true });
+    window.siteLenis = lenis;
     const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
   }

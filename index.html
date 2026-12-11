@@ -16,7 +16,8 @@
   var nav=(performance.getEntriesByType("navigation")[0]||{}).type, st=history.state||{};
   var inside=document.referrer.indexOf(location.origin+"/")===0;
   var skip=nav==="reload"?false:nav==="back_forward"?!!st.skipIntro:inside;
-  if(nav==="reload"&&st.skipIntro){history.scrollRestoration="manual";window.scrollTo(0,0);}
+  /* with the star, always start at the very top */
+  history.scrollRestoration=skip?"auto":"manual";
   try{history.replaceState({skipIntro:skip},"");}catch(e){}
   if(!skip&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("has-intro");
 })();
@@ -24,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;700&family=Geist:wght@400&family=Inter:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/style.css?v=14">
+<link rel="stylesheet" href="./assets/style.css?v=17">
 </head>
 <body data-page="home" data-root="./">
 <div class="intro" aria-hidden="true"><canvas></canvas></div>
@@ -39,8 +40,8 @@
 <div class="intro-run" aria-hidden="true"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="./assets/projects.js?v=14"></script>
-<script src="./assets/main.js?v=14"></script>
-<script src="./assets/intro.js?v=14"></script>
+<script src="./assets/projects.js?v=17"></script>
+<script src="./assets/main.js?v=17"></script>
+<script src="./assets/intro.js?v=17"></script>
 </body>
 </html>

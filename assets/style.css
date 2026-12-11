@@ -23,19 +23,19 @@
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --bg: #FAFAFA;
-  --fg: #141414;
-  --fg-soft: rgba(20, 20, 20, 0.6);
-  --card: #eeeeee;
-  --line: rgba(20, 20, 20, 0.14);
-  --pill-bg: rgba(250, 250, 250, 0.7);
-  --pill-fg: #141414;
-  --foot-mid: #d9d9d9;
-  --foot-end: #141414;
-  --foot-ink: #FAFAFA;
-  --tag-bg: #f2f4f7;
-  --tag-fg: #808c9e;
-  --trail: 20, 20, 20;
+  --bg: #E9E9E9;
+  --fg: #0D0F33;
+  --fg-soft: rgba(13, 15, 51, 0.66);
+  --card: #dcdcdc;
+  --line: rgba(13, 15, 51, 0.16);
+  --pill-bg: rgba(233, 233, 233, 0.75);
+  --pill-fg: #0D0F33;
+  --foot-mid: #cfcfd4;
+  --foot-end: #0D0F33;
+  --foot-ink: #E9E9E9;
+  --tag-bg: #f6f6f8;
+  --tag-fg: #0D0F33;
+  --trail: 13, 15, 51;
   color-scheme: light;
 }
 
@@ -168,11 +168,11 @@ main { padding: 0 var(--pad); }
 
 /* ───────── landing intro (home) ─────────
    the home page sticks to the top while .intro-run scrolls by underneath it, so it
-   is already in place when the star's circle opens onto it. */
+   is already in place when the star opens onto it. */
 .intro, .intro-run { display: none; }
 .has-intro .intro { display: block; position: fixed; inset: 0; z-index: 60; overflow: hidden; }
-.has-intro .intro.is-done { visibility: hidden; }
 .has-intro .intro canvas { display: block; width: 100%; height: 100%; }
+html.has-intro { overflow-anchor: none; }
 .has-intro .intro-run { display: block; height: 300vh; }
 .has-intro .home-stage > main { position: sticky; top: 0; }
 
@@ -250,19 +250,19 @@ main { padding: 0 var(--pad); }
 }
 .overview { padding: 72px 0 24px; }
 .label { margin: 0 0 12px; font-size: 20px; color: var(--fg); }
-.overview__text { margin: 0; font-size: 15px; font-weight: 400; line-height: 1.5; letter-spacing: -0.01em; max-width: 680px; text-wrap: pretty; }
-.project__link { display: inline-flex; align-items: center; gap: 0.35em; margin-top: 24px; font-size: 15px; letter-spacing: -0.01em; transition: opacity 0.25s ease; }
+.overview__text { margin: 0; font-size: 18px; font-weight: 400; line-height: 1.5; letter-spacing: -0.01em; max-width: 760px; text-wrap: pretty; }
+.project__link { display: inline-flex; align-items: center; gap: 0.35em; margin-top: 24px; font-size: 18px; letter-spacing: -0.01em; transition: opacity 0.25s ease; }
 .project__link:hover { opacity: 0.55; }
 .project__link svg { width: 0.8em; height: 0.8em; }
 .facts { padding: 16px 0 80px; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .tag { padding: 5px 9px; border-radius: 5px; background: var(--tag-bg); color: var(--tag-fg); font-size: 13px; line-height: 1.25; letter-spacing: 0; white-space: nowrap; }
-.credits { margin: 16px 0 0; font-size: 15px; line-height: 1.5; letter-spacing: -0.01em; color: var(--fg-soft); }
+.credits { margin: 16px 0 0; font-size: 18px; line-height: 1.5; letter-spacing: -0.01em; color: var(--fg-soft); }
 /* problem / solution: tag on the left, heading and text on the right */
 .story { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--gap); padding-bottom: 72px; align-items: start; }
 .story__tag { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
-.story__title { margin: 0 0 12px; font-size: clamp(24px, 2vw, 28px); font-weight: 700; line-height: 1.15; letter-spacing: -0.04em; }
-.story__text { margin: 0; font-size: 15px; line-height: 1.5; letter-spacing: -0.01em; max-width: 680px; text-wrap: pretty; }
+.story__title { margin: 0 0 12px; font-size: 24px; font-weight: 400; line-height: 1.2; letter-spacing: -0.03em; }
+.story__text { margin: 0; font-size: 18px; line-height: 1.5; letter-spacing: -0.01em; max-width: 760px; text-wrap: pretty; }
 @media (max-width: 760px) {
   .story { grid-template-columns: 1fr; row-gap: 12px; padding-bottom: 56px; }
 }
@@ -271,7 +271,7 @@ main { padding: 0 var(--pad); }
 .pager a { display: flex; flex-direction: column; gap: 6px; transition: opacity 0.25s ease; }
 .pager a:last-child { text-align: right; }
 .pager a:hover { opacity: 0.55; }
-.pager__dir { font-size: clamp(40px, 5vw, 72px); font-weight: 700; letter-spacing: -0.06em; line-height: 1; }
+.pager__dir { font-size: 25px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
 .pager__name { font-size: 18px; color: var(--fg-soft); }
 .others { padding: 180px 0 0; }
 .others .display { margin-bottom: 56px; }
@@ -287,12 +287,12 @@ main { padding: 0 var(--pad); }
   align-items: start;
 }
 .about__text { grid-column: 1 / 4; grid-row: 1; padding-right: 48px; }
-.about__intro { margin: 0; font-size: 15px; font-weight: 400; line-height: 1.5; letter-spacing: -0.01em; max-width: 680px; text-wrap: pretty; }
+.about__intro { margin: 0; font-size: 18px; font-weight: 400; line-height: 1.5; letter-spacing: -0.01em; max-width: 760px; text-wrap: pretty; }
 .about__intro + .about__intro { margin-top: 1.1em; }
 .about__photo { grid-column: 4; grid-row: 1 / span 3; margin: 0; border-radius: var(--radius); overflow: hidden; aspect-ratio: 3 / 4; background: var(--card); }
 .about__photo img { width: 100%; height: 100%; object-fit: cover; }
-.about__k { grid-column: 1; margin: 0; font-size: 15px; line-height: 1.5; }
-.about__v { grid-column: 2 / 4; font-size: 15px; line-height: 1.5; }
+.about__k { grid-column: 1; margin: 0; font-size: 18px; line-height: 1.5; }
+.about__v { grid-column: 2 / 4; font-size: 18px; line-height: 1.5; }
 .about__k--1, .about__v--1 { grid-row: 2; }
 .about__k--2, .about__v--2 { grid-row: 3; }
 .about__v p { margin: 0; }
