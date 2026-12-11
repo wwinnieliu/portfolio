@@ -170,10 +170,13 @@ main { padding: 0 var(--pad); }
    the home page sticks to the top while .intro-run scrolls by underneath it, so it
    is already in place when the star opens onto it. */
 .intro, .intro-run { display: none; }
-.has-intro .intro { display: block; position: fixed; inset: 0; z-index: 60; overflow: hidden; }
+.has-intro .intro { display: block; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 60; overflow: hidden; }
+.has-intro.intro-over .intro { display: none; }
+/* dark behind a phone's toolbars and rubber-band scroll while the star is showing */
+html.has-intro:not(.intro-over) { background: #141414; }
 .has-intro .intro canvas { display: block; width: 100%; height: 100%; }
 html.has-intro { overflow-anchor: none; }
-.has-intro .intro-run { display: block; height: 300vh; }
+.has-intro .intro-run { display: block; height: 300vh; height: 300lvh; }
 .has-intro .home-stage > main { position: sticky; top: 0; }
 
 /* ───────── project grid (uniform cards) ───────── */
@@ -185,7 +188,6 @@ html.has-intro { overflow-anchor: none; }
 }
 @media (max-width: 760px) { .grid { grid-template-columns: 1fr; gap: 36px; } }
 .grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 1000px) { .grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .grid--3 { grid-template-columns: 1fr; } }
 
 .card { display: block; }

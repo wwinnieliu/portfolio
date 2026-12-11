@@ -30,6 +30,7 @@
   };
   resize();
   window.addEventListener("resize", resize);
+  if (window.siteBarColor) window.siteBarColor(BG);
 
   const clamp = (v) => Math.max(0, Math.min(1, v));
   // a square of half-width r centred on x, y, turned by the angle whose cos/sin are c, n
@@ -41,14 +42,16 @@
 
   const draw = (now) => {
     const size = Math.min(w * 0.42, h * 0.3);          // star height at rest
-    const cover = Math.hypot(w, h) / 2 * 1.04;         // half-width that covers the screen at any angle
+    // on phones the canvas also runs behind the browser's toolbar; centre on what's visible
+    const mid = Math.min(h, window.innerHeight) / 2;
+    const cover = Math.hypot(w / 2, h - mid) * 1.04;         // half-width that covers the screen at any angle
     const r0 = size / ROWS / 2;
     // a steady zoom (equal scroll = equal magnification), easing in from standstill
     const z = Math.pow(clamp(p / FILL_AT), 1.2);
     const half = r0 * Math.exp(Math.log(cover / r0) * z);   // half a square
     const calm = 1 - clamp(p / 0.15);
     const x = w / 2;
-    const y = h / 2 + Math.sin((now / 1000) * (Math.PI * 2 / FLOAT_S)) * FLOAT * calm * calm;
+    const y = mid + Math.sin((now / 1000) * (Math.PI * 2 / FLOAT_S)) * FLOAT * calm * calm;
     const turn = SPIN * p, cos = Math.cos(turn), sin = Math.sin(turn), step = half * 2;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -70,7 +73,7 @@
     if (o > 0) {
       ctx.globalCompositeOperation = "destination-out";
       ctx.beginPath();
-      square(w / 2, h / 2, cover * Math.pow(o, 2.2), cos, sin);
+      square(w / 2, mid, cover * Math.pow(o, 2.2), cos, sin);
       ctx.fill();
     }
   };
@@ -79,10 +82,25 @@
   let over = false;
   const finish = () => {
     over = true;
+    root.classList.add("intro-over");
+    if (window.siteBarColor) window.siteBarColor();
+    if (!fingers && !swiped) { collapse(); return; }
+    // on a touch screen, wait for the swipe to come to rest before taking the scroll
+    // distance out, or the page would jump under the finger. Until then the home page
+    // is pinned to the top, so it looks the same either way.
+    let moved = performance.now();
+    window.addEventListener("scroll", () => { moved = performance.now(); }, { passive: true });
+    const settle = () => {
+      if (!fingers && performance.now() - moved > 140) collapse();
+      else setTimeout(settle, 50);
+    };
+    settle();
+  };
+  const collapse = () => {
     const lenis = window.siteLenis;
     const y = Math.max(0, window.scrollY - travel);
     const onward = lenis ? Math.max(0, lenis.targetScroll - travel) : 0;
-    root.classList.remove("has-intro");
+    root.classList.remove("has-intro", "intro-over");
     window.scrollTo(0, y);
     if (lenis) {
       lenis.resize();
@@ -106,7 +124,9 @@
     else draw(now);
   };
   // a refresh always starts at the star: undo the browser's own jump back to the old spot
-  let touched = false;
+  let touched = false, fingers = 0, swiped = false;
+  ["touchstart", "touchend", "touchcancel"].forEach((t) =>
+    window.addEventListener(t, (e) => { fingers = e.touches.length; swiped = true; }, { passive: true }));
   ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) =>
     window.addEventListener(t, () => { touched = true; }, { once: true, passive: true }));
   const toTop = () => {

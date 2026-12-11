@@ -65,11 +65,18 @@
     document.querySelector(".theme-toggle").setAttribute("aria-label", light ? "switch to dark mode" : "switch to light mode");
   };
   syncToggleLabel();
+  // colour of the phone browser's own bars: matches the page (or the star, while it shows)
+  const bar = document.createElement("meta");
+  bar.name = "theme-color";
+  document.head.append(bar);
+  window.siteBarColor = (c) => { bar.content = c || getComputedStyle(html).getPropertyValue("--bg").trim(); };
+  window.siteBarColor();
   document.querySelector(".theme-toggle").addEventListener("click", () => {
     const next = html.dataset.theme === "light" ? "dark" : "light";
     html.dataset.theme = next;
     store.set("theme", next);
     syncToggleLabel();
+    window.siteBarColor();
   });
 
   /* ───────── smooth scroll ───────── */
