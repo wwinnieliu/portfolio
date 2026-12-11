@@ -156,7 +156,8 @@
     const mount = document.querySelector("[data-project]");
     if (p && mount) {
       document.title = `${p.title} — winnie liu`;
-      const facts = [["project type", p.type], ["year", p.year], ["my role", p.role], ["client", p.client], ["credits", p.credits]].filter((f) => f[1]);
+      // "campaign, motion, and web design" → one box each, then the year
+      const tags = (p.type || "").split(/,\s*(?:and\s+)?|\s+and\s+/).concat(p.year || []).filter(Boolean);
       const media = (f, lazy) => isVideo(f)
         ? `<video src="${imgUrl(p, f)}" poster="${poster(p, f)}" autoplay muted loop playsinline preload="${lazy ? "metadata" : "auto"}"></video>`
         : `<img src="${imgUrl(p, f)}" alt="${esc(p.title)}"${lazy ? ' loading="lazy" decoding="async"' : ""}>`;
@@ -171,7 +172,7 @@
         <h1 class="display display--md project__title">${esc(p.title)}</h1>
         <figure class="shot">${media(p.images[0], false)}</figure>
         ${p.overview ? `<section class="overview"><p class="label">project overview</p><p class="overview__text">${esc(p.overview)}</p>${p.website ? `<a class="project__link" href="${esc(p.website)}" target="_blank" rel="noopener">website <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4 20 20 4M7 4h13v13"/></svg></a>` : ""}</section>` : ""}
-        ${facts.length ? `<section class="facts">${facts.map(([k, v]) => `<div><p class="label">${k}</p><p class="val">${esc(v)}</p></div>`).join("")}</section>` : `<div style="height:96px"></div>`}
+        <section class="facts"><ul class="tags">${tags.map((t) => `<li class="tag">${esc(t)}</li>`).join("")}</ul>${p.credits ? `<p class="credits">credits: ${esc(p.credits)}</p>` : ""}</section>
         ${[["problem", p.problem], ["solution", p.solution]].filter((x) => x[1]).map(([k, v]) => `<section class="story"><p class="story__tag">${k}</p><div><h2 class="story__title">${esc(v.title)}</h2><p class="story__text">${esc(v.text)}</p></div></section>`).join("")}
         <section class="gallery">
           ${p.images.slice(1).map(row).join("")}

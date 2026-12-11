@@ -17,7 +17,7 @@
 window.PROJECTS = [
   {
     slug: "track-of-time",
-    folder: "~/Desktop/track of time",
+    folder: "track of time",
     title: "track of time",
     type: "campaign, motion, and web design",
     year: "2026",
@@ -136,4 +136,4 @@ window.PROJECTS = [
     images: ["cover.jpg", "pinklogosoap.jpg", "greenlogosoap.jpg", "print-layouts.jpg", "screenshot-2026-10-14-at-9-07-05-pm.jpg"],
   },
 ];
-window.MEDIA_VERSION = "1793941595";
+window.MEDIA_VERSION = "1796950716";
