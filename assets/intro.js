@@ -14,7 +14,7 @@
 
   const BG = "#141414", INK = "#FAFAFA";
   const SPIN = Math.PI * 1.25;      // total clockwise turn over the whole scroll
-  const FLOAT = 9, FLOAT_S = 5;     // px up and down, seconds per cycle
+  const FLOAT = 0.1, FLOAT_S = 3.6; // up and down as a share of the star's height, seconds per cycle
   const FILL_AT = 0.76;             // share of the scroll at which the square fills the screen
   const OPEN_AT = 0.6;              // ...and at which the home page starts opening inside it
 
@@ -54,13 +54,28 @@
     const half = r0 * Math.exp(Math.log(cover / r0) * z);   // half a square
     const calm = still ? 0 : 1 - clamp(p / 0.15);
     const x = w / 2;
-    const y = mid + Math.sin((now / 1000) * (Math.PI * 2 / FLOAT_S)) * FLOAT * calm * calm;
+    const bob = Math.sin((now / 1000) * (Math.PI * 2 / FLOAT_S)) * calm * calm;   // -1 high … 1 low
+    const y = mid + bob * FLOAT * size;
     const turn = still ? 0 : SPIN * p, cos = Math.cos(turn), sin = Math.sin(turn), step = half * 2;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, w, h);
+    // soft shadow on the "floor": tighter and stronger as the star comes down, gone once you scroll
+    const ground = 1 - clamp(p / 0.06);
+    if (ground > 0) {
+      const sw = size * (0.4 - 0.07 * bob);
+      ctx.save();
+      ctx.translate(x, mid + size * (0.43 + FLOAT + 0.12));
+      ctx.scale(sw, sw * 0.17);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      const a = (0.3 + 0.12 * bob) * ground;
+      [[0, 1], [0.35, 0.72], [0.65, 0.28], [1, 0]].forEach(([at, k]) => g.addColorStop(at, "rgba(250,250,250," + a * k + ")"));
+      ctx.fillStyle = g;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
     ctx.fillStyle = INK;
     ctx.beginPath();
     for (let i = 0; i < CELLS.length; i += 2) {
