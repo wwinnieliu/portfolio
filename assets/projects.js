@@ -45,7 +45,7 @@ window.PROJECTS = [
     title: "track of time",
     type: "campaign, motion, and web",
     year: "2026",
-    credits: "Jaime Lai, Kevin Chang, Claude Code",
+    credits: "Jaime Lai, Kevin Chang",
     website: "https://wwinnieliu.github.io/C2.5-Track-of-Time/#landing",
     overview:
       "Every day, commuters wait beside strangers sharing the same delay, yet no one acknowledges it. Waiting is a set of risograph cards that people fill in with what they’re experiencing while they wait, and an interactive website collects them so visitors can see what everyone else was doing. Vibrant colors turn lost time into a shared, joyful ritual.",
@@ -147,4 +147,4 @@ window.PROJECTS = [
     images: ["cover.jpg", ["clix-bowl-mockuo.jpg", "clix-fork-mockup.jpg"], ["entre-mockup.jpg", "entre-mockup-copy-2.jpg"], "entre-logo-design.jpg"],
   },
 ];
-window.MEDIA_VERSION = "1797021351";
+window.MEDIA_VERSION = "1797299838";
